@@ -8,11 +8,10 @@ services:
   - type: web
     name: trustvault-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: .
     buildCommand: npm ci && npm run db:generate --workspace=@trustvault/api && npm run build --workspace=@trustvault/api
-    preDeployCommand: npx --workspace=@trustvault/api prisma migrate deploy && npm run db:seed --workspace=@trustvault/api
-    startCommand: npm run start --workspace=@trustvault/api
+    startCommand: npx --workspace=@trustvault/api prisma migrate deploy && npm run db:seed --workspace=@trustvault/api && npm run start --workspace=@trustvault/api
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
