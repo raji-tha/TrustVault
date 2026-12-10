@@ -66,12 +66,16 @@ export function SubscriptionPlansPage() {
       return res.data as {
         payment: { providerOrderId: string; amountInrPaise: number; currency: string };
         plan: { name: string };
-        mode: 'razorpay' | 'local_sandbox';
+        mode: 'stripe' | 'razorpay' | 'local_sandbox';
         razorpayKeyId: string | null;
         checkoutUrl: string;
       };
     },
     onSuccess: async (data) => {
+      if (data.mode === 'stripe' && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
       if (data.mode === 'local_sandbox' && data.checkoutUrl) {
         navigate(data.checkoutUrl);
         return;
@@ -331,6 +335,7 @@ export function SandboxCheckoutPage() {
 export function PaymentResultPage() {
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId') || '';
+  const cancelledOnRedirect = searchParams.get('cancelled') === 'true';
   const { refreshMe } = useAuth();
 
   const pollQuery = useQuery({
@@ -351,6 +356,7 @@ export function PaymentResultPage() {
     },
     enabled: Boolean(orderId),
     refetchInterval: (query) => {
+      if (cancelledOnRedirect) return false;
       const status = query.state.data?.status;
       return status === 'CREATED' || status === 'AUTHORIZED' ? 1500 : false;
     },
@@ -381,11 +387,13 @@ export function PaymentResultPage() {
             {formatInrFromPaise(payment.amountInrPaise)}) has been confirmed via webhook.
           </p>
         </>
-      ) : payment.status === 'FAILED' || payment.status === 'CANCELLED' ? (
+      ) : payment.status === 'FAILED' || payment.status === 'CANCELLED' || cancelledOnRedirect ? (
         <>
           <XCircle className="w-12 h-12 text-danger mx-auto" />
           <h1 className="text-xl font-bold text-ink-900">
-            {payment.status === 'CANCELLED' ? 'Checkout Cancelled' : 'Payment Failed'}
+            {payment.status === 'CANCELLED' || cancelledOnRedirect
+              ? 'Checkout Cancelled'
+              : 'Payment Failed'}
           </h1>
           <p className="text-sm text-ink-500">
             {payment.failureReason || 'Your subscription plan was not modified.'}

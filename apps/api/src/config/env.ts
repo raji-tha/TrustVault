@@ -29,7 +29,9 @@ const EnvSchema = z
       .string()
       .optional()
       .transform((v) => v === 'true' || v === '1'),
-    PAYMENT_MODE: z.enum(['razorpay', 'local_sandbox']).default('local_sandbox'),
+    PAYMENT_MODE: z.enum(['stripe', 'razorpay', 'local_sandbox']).default('local_sandbox'),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().default('dev_webhook_secret_change_in_prod_32chars'),
@@ -46,11 +48,24 @@ const EnvSchema = z
           message: 'local_sandbox payment mode is forbidden in production',
         });
       }
-      if (!val.RAZORPAY_KEY_ID || !val.RAZORPAY_KEY_SECRET || !val.RAZORPAY_WEBHOOK_SECRET) {
+      if (
+        val.PAYMENT_MODE === 'stripe' &&
+        (!val.STRIPE_SECRET_KEY || !val.STRIPE_WEBHOOK_SECRET)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['STRIPE_SECRET_KEY'],
+          message: 'STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are required in stripe mode',
+        });
+      }
+      if (
+        val.PAYMENT_MODE === 'razorpay' &&
+        (!val.RAZORPAY_KEY_ID || !val.RAZORPAY_KEY_SECRET || !val.RAZORPAY_WEBHOOK_SECRET)
+      ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['RAZORPAY_KEY_ID'],
-          message: 'Razorpay credentials are required in production',
+          message: 'Razorpay credentials are required in razorpay mode',
         });
       }
     }

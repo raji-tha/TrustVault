@@ -71,6 +71,7 @@ describe('TrustVault Mandatory Security & Persistence Suite (Tests 1-23)', () =>
     process.env.S3_FORCE_PATH_STYLE = 'true';
     process.env.PAYMENT_MODE = 'local_sandbox';
     process.env.RAZORPAY_WEBHOOK_SECRET = TEST_WEBHOOK_SECRET;
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_stripe_secret_for_vitest_32chars';
     process.env.SESSION_SECRET = 'a'.repeat(64);
     process.env.AUDIT_EXTERNAL_ANCHOR_SECRET = 'b'.repeat(64);
     process.env.SEED_ADMIN_EMAIL = 'admin.test@trustvault.local';
@@ -533,6 +534,55 @@ describe('TrustVault Mandatory Security & Persistence Suite (Tests 1-23)', () =>
     // Test 20: Paid PRO subscription does NOT bypass A’s document ACL
     const cAccessDoc = await actorC.agent.get(`/api/documents/${docId}`);
     expect(cAccessDoc.status).toBe(404);
+
+    // Stripe webhook signature verification, stale replay rejection, and idempotency
+    const stripeCheckout = await actorB.agent
+      .post('/api/payments/checkout')
+      .set('X-CSRF-Token', actorB.csrfToken)
+      .send({ planCode: 'BUSINESS' });
+    expect(stripeCheckout.status).toBe(201);
+    const stripeSessionId = stripeCheckout.body.payment.providerOrderId;
+    const stripeAmount = stripeCheckout.body.payment.amountInrPaise;
+
+    const stripeBody = JSON.stringify({
+      id: 'evt_stripe_1',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: stripeSessionId,
+          payment_status: 'paid',
+          amount_total: stripeAmount,
+          payment_intent: 'pi_stripe_test_1',
+        },
+      },
+    });
+    const staleTs = Math.floor(Date.now() / 1000) - 900;
+    const staleSig = hmacSha256Hex(
+      process.env.STRIPE_WEBHOOK_SECRET!,
+      `${staleTs}.${stripeBody}`,
+    );
+    const staleRes = await request(app)
+      .post('/api/payments/webhook')
+      .set('Content-Type', 'application/json')
+      .set('Stripe-Signature', `t=${staleTs},v1=${staleSig}`)
+      .send(stripeBody);
+    expect(staleRes.status).toBe(401);
+
+    const freshTs = Math.floor(Date.now() / 1000);
+    const freshSig = hmacSha256Hex(
+      process.env.STRIPE_WEBHOOK_SECRET!,
+      `${freshTs}.${stripeBody}`,
+    );
+    const stripeOk = await request(app)
+      .post('/api/payments/webhook')
+      .set('Content-Type', 'application/json')
+      .set('Stripe-Signature', `t=${freshTs},v1=${freshSig}`)
+      .send(stripeBody);
+    expect(stripeOk.status).toBe(200);
+    expect(stripeOk.body.duplicate).toBe(false);
+
+    const subB = await actorB.agent.get('/api/subscriptions/current');
+    expect(subB.body.subscription.plan.code).toBe('BUSINESS');
   });
 
   it('Test 21: Tasks and notifications are only visible to their owner', async () => {
