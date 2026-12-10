@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Local runtime / test artifacts
+*.log
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+.local-s3/
+.local-pg/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

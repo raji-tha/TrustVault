@@ -1,0 +1,24 @@
+{
+  "name": "trustvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TrustVault — Secure document sharing, real-time access control, tamper-evident audit, and subscription payments",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c magenta,yellow \"npm run dev --workspace=@trustvault/api\" \"npm run dev --workspace=@trustvault/web\"",
+    "build": "npm run build --workspace=@trustvault/api && npm run build --workspace=@trustvault/web",
+    "typecheck": "npm run typecheck --workspace=@trustvault/api && npm run typecheck --workspace=@trustvault/web",
+    "test": "npm run test --workspace=@trustvault/api",
+    "test:e2e": "playwright test",
+    "db:migrate": "npm run db:migrate --workspace=@trustvault/api",
+    "db:seed": "npm run db:seed --workspace=@trustvault/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
