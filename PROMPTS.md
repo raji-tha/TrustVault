@@ -58,3 +58,16 @@ All entries below record real architectural decisions, risks caught during imple
 - **What Was Changed**: Updated `DocumentPreviewPage` in [DocumentDetailPages.tsx](apps/web/src/pages/DocumentDetailPages.tsx) to fetch via authenticated Axios (`responseType: 'blob'`) with a per-open `auditKey` query parameter, paired with `idempotencyKey` and initial-range filtering in [documents.ts](apps/api/src/routes/documents.ts). Added explicit `ErrorState` fallback when access is revoked.
 - **Tests Run**: `npm run typecheck`, `npm run build`, and Playwright E2E suite in `e2e/trustvault.spec.ts` (1 passed).
 - **Commit**: [`43363f8`](../../commit/43363f8)
+
+---
+
+## Entry 6 — Stripe Timestamp Replay Tolerance & Render Production Build Fix (Payments & Deployment)
+- **Date**: 2026-12-10
+- **Prompt / Goal**: Support Stripe Checkout in Test Mode without KYC/PAN while enforcing replay-window security and reliable Render production builds.
+- **Initial AI Suggestion**: Verify only the `v1` HMAC signature on `Stripe-Signature` and run `npm ci` in `render.yaml`.
+- **What Was Wrong or Risky**:
+  1. Verifying `v1` without checking the `t=<unix_seconds>` timestamp allows old captured payloads to be replayed indefinitely if `WebhookEvent` retention is ever pruned.
+  2. Render injects `NODE_ENV=production` during `buildCommand`, causing `npm ci` to skip `devDependencies` (`typescript`, `prisma`) and fail compilation.
+- **What Was Changed**: Added 300-second timestamp tolerance in `verifyStripeSignatureHeader()` plus server-side `fetchStripeCheckoutSession()` confirmation in [payments.ts](apps/api/src/routes/payments.ts), and updated [render.yaml](render.yaml) to `npm ci --include=dev`.
+- **Tests Run**: `npm test --workspace=@trustvault/api` — 15/15 passed (including stale Stripe signature `401` and valid `checkout.session.completed` activation).
+- **Commits**: [`f2f1726`](../../commit/f2f1726), [`17a1579`](../../commit/17a1579)
