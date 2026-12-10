@@ -107,6 +107,11 @@ auditRouter.get('/verify', requireAuth, async (req, res, next) => {
       create: { userId: user.id, reviewedAuditLog: true },
     });
 
+    await prisma.task.updateMany({
+      where: { userId: user.id, systemKey: 'verify_audit_chain', status: { not: 'DONE' } },
+      data: { status: 'DONE' },
+    });
+
     res.json({
       ...verification,
       latestAnchor,

@@ -34,6 +34,18 @@ declare global {
   }
 }
 
+function loadRazorpayScript(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function SubscriptionPlansPage() {
   const { entitlements, refreshMe } = useAuth();
   const { pushToast } = useToast();
@@ -59,32 +71,35 @@ export function SubscriptionPlansPage() {
         checkoutUrl: string;
       };
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       if (data.mode === 'local_sandbox' && data.checkoutUrl) {
         navigate(data.checkoutUrl);
         return;
       }
-      if (data.mode === 'razorpay' && window.Razorpay && data.razorpayKeyId) {
-        const rzp = new window.Razorpay({
-          key: data.razorpayKeyId,
-          amount: data.payment.amountInrPaise,
-          currency: data.payment.currency,
-          name: 'TrustVault',
-          description: `${data.plan.name} Subscription`,
-          order_id: data.payment.providerOrderId,
-          handler: () => {
-            navigate(`/payments/result?orderId=${encodeURIComponent(data.payment.providerOrderId)}`);
-          },
-          modal: {
-            ondismiss: () => {
+      if (data.mode === 'razorpay' && data.razorpayKeyId) {
+        const loaded = await loadRazorpayScript();
+        if (loaded && window.Razorpay) {
+          const rzp = new window.Razorpay({
+            key: data.razorpayKeyId,
+            amount: data.payment.amountInrPaise,
+            currency: data.payment.currency,
+            name: 'TrustVault',
+            description: `${data.plan.name} Subscription`,
+            order_id: data.payment.providerOrderId,
+            handler: () => {
               navigate(`/payments/result?orderId=${encodeURIComponent(data.payment.providerOrderId)}`);
             },
-          },
-        });
-        rzp.open();
-      } else {
-        navigate(`/payments/result?orderId=${encodeURIComponent(data.payment.providerOrderId)}`);
+            modal: {
+              ondismiss: () => {
+                navigate(`/payments/result?orderId=${encodeURIComponent(data.payment.providerOrderId)}`);
+              },
+            },
+          });
+          rzp.open();
+          return;
+        }
       }
+      navigate(`/payments/result?orderId=${encodeURIComponent(data.payment.providerOrderId)}`);
     },
     onError: (err) => {
       pushToast({ title: 'Checkout failed', message: extractErrorMessage(err), variant: 'error' });

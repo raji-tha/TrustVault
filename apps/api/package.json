@@ -29,6 +29,7 @@
     "multer": "^1.4.5-lts.1",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
+    "tsx": "^4.19.3",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -43,7 +44,6 @@
     "prisma": "^6.5.0",
     "s3rver": "^3.7.1",
     "supertest": "^7.0.0",
-    "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.0.8"
   }

@@ -71,7 +71,7 @@ test.describe('TrustVault End-to-End Browser Flows', () => {
     // 7. Alice revokes Bob's access via confirmation dialog
     await alicePage.getByRole('button', { name: 'Revoke' }).first().click();
     await alicePage.getByRole('button', { name: 'Revoke Access' }).click();
-    await expect(alicePage.getByText('REVOKED')).toBeVisible();
+    await expect(alicePage.getByText('REVOKED', { exact: true })).toBeVisible();
 
     // 8. Bob immediately loses access when visiting document URL or Shared With Me
     await bobPage.goto(`/documents/${docId}`);

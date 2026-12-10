@@ -38,16 +38,26 @@ interface VerifyResponse {
 
 export function AuditLogsPage() {
   const [action, setAction] = useState('');
+  const [documentId, setDocumentId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [verifyResult, setVerifyResult] = useState<VerifyResponse | null>(null);
 
+  const docsQuery = useQuery({
+    queryKey: ['owned-documents', 'audit-filter'],
+    queryFn: async () => {
+      const res = await api.get('/api/documents/owned');
+      return res.data.documents as Array<{ id: string; title: string }>;
+    },
+  });
+
   const logsQuery = useQuery({
-    queryKey: ['audit-logs', action, from, to],
+    queryKey: ['audit-logs', action, documentId, from, to],
     queryFn: async () => {
       const res = await api.get('/api/audit', {
         params: {
           action: action || undefined,
+          documentId: documentId || undefined,
           from: from ? new Date(from).toISOString() : undefined,
           to: to ? new Date(to).toISOString() : undefined,
           limit: 100,
@@ -115,7 +125,7 @@ export function AuditLogsPage() {
       )}
 
       {/* Filters */}
-      <div className="vault-card p-4 grid sm:grid-cols-3 gap-3">
+      <div className="vault-card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Select label="Action Type" value={action} onChange={(e) => setAction(e.target.value)}>
           <option value="">All actions</option>
           {[
@@ -135,6 +145,14 @@ export function AuditLogsPage() {
           ].map((a) => (
             <option key={a} value={a}>
               {a}
+            </option>
+          ))}
+        </Select>
+        <Select label="Document" value={documentId} onChange={(e) => setDocumentId(e.target.value)}>
+          <option value="">All documents</option>
+          {(docsQuery.data || []).map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.title}
             </option>
           ))}
         </Select>

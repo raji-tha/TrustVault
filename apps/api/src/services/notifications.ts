@@ -151,4 +151,19 @@ export async function syncSystemTasksForUser(
       dueDate: renewingSub.currentPeriodEnd,
     });
   }
+
+  const onboarding = await prisma.onboardingProgress.findUnique({
+    where: { userId },
+    select: { reviewedAuditLog: true, uploadedDocument: true },
+  });
+  if (onboarding?.uploadedDocument && !onboarding.reviewedAuditLog) {
+    await upsertSystemTask(prisma, {
+      userId,
+      systemKey: 'verify_audit_chain',
+      title: 'Verify audit chain integrity',
+      description: 'Run cryptographic SHA-256 verification on your tamper-evident audit ledger.',
+      priority: 'MEDIUM',
+      dueDate: fiveDaysFromNow,
+    });
+  }
 }

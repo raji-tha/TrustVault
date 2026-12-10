@@ -56,5 +56,5 @@ All entries below record real architectural decisions, risks caught during imple
 - **Initial AI Suggestion**: Point `<iframe src="/api/documents/:id/view">` directly at the API endpoint.
 - **What Was Wrong or Risky**: Browser PDF viewers frequently issue multiple HTTP `Range` or prefetch requests for a single `<iframe src>` load, causing duplicate `VIEW` audit entries and awkward error rendering when access is revoked (`404`).
 - **What Was Changed**: Updated `DocumentPreviewPage` in [DocumentDetailPages.tsx](apps/web/src/pages/DocumentDetailPages.tsx) to fetch via authenticated Axios (`responseType: 'blob'`) with a per-open `auditKey` query parameter, paired with `idempotencyKey` and initial-range filtering in [documents.ts](apps/api/src/routes/documents.ts). Added explicit `ErrorState` fallback when access is revoked.
-- **Tests Run**: `npm run typecheck`, `npm run build`, and Playwright E2E suite in `e2e/trustvault.spec.ts`.
-- **Commit**: Recorded in follow-up frontend & E2E commit on `main`.
+- **Tests Run**: `npm run typecheck`, `npm run build`, and Playwright E2E suite in `e2e/trustvault.spec.ts` (1 passed).
+- **Commit**: [`43363f8`](../../commit/43363f8)
